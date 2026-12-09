@@ -1,0 +1,8 @@
+[Unit]
+Description=DEIZZEN VELTRIX expiry check
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/veltrix expire --quiet
+Nice=10

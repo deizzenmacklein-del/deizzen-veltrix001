@@ -1,0 +1,18 @@
+[Unit]
+Description=DEIZZEN VELTRIX SSH over WebSocket bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/deizzen-veltrix
+ExecStart=/usr/bin/python3 /opt/deizzen-veltrix/veltrix.py wsbridge --listen 127.0.0.1:10015 --target 127.0.0.1:22 --path /sshws
+Restart=always
+RestartSec=3
+User=root
+NoNewPrivileges=yes
+PrivateTmp=yes
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

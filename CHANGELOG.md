@@ -1,0 +1,66 @@
+# Changelog
+
+## 1.1.0
+
+### Added
+
+- Thirteen new centres: Payload Generator Studio, Linux Administration, Reverse Proxy
+  and Application Gateway, Application Deployment, Multi-Server Management,
+  API and Integration, Database Management, Configuration and Template,
+  Reseller and Delegated Administration, Service Plans and Packages,
+  License and System Identity, Maintenance and Announcement,
+  Version and Release Management.
+- Automation Center with one systemd timer per task, and a Service Control Center.
+- Administrator Management: named accounts, PBKDF2 passwords, optional TOTP
+  two-factor, login history, and a root-only `veltrix admin-reset`.
+- Reports and Statistics with CSV and JSON export.
+- Read-only management API with hashed bearer tokens and a rate limit.
+- `update.sh` for a safe file update with a configuration backup.
+- Searchable main menu.
+- 24 new tests (74 in total).
+
+### Changed
+
+- The main menu now holds 38 entries.
+- The dashboard shows the administrator name after login.
+
+## 1.0.0
+
+First release.
+
+### Added
+
+- Blue terminal dashboard with six panels: server, performance, Docker,
+  network, services and protocols, capability.
+- 21-entry numbered menu with functional submenus.
+- SSH accounts: create, list, detail, renew, change password, enable, disable,
+  delete, search, expiry, online users, sessions, disconnect, statistics,
+  SSH settings, port change with socket-activation support, login history.
+- Mixed-case SSH user names through `useradd --badname`, verified with
+  `getent`.
+- No password complexity rules. Any non-empty password without a newline.
+- One SSH session per account through `pam_limits maxlogins`.
+- SSH over WebSocket bridge with a real RFC 6455 handshake, path check and
+  client probe.
+- HTTP Custom payload built from the real host and path.
+- VLESS (WebSocket and gRPC), VMess, Trojan and Shadowsocks accounts with
+  links and client configs.
+- Xray discovery, config generation, validation, atomic apply and rollback.
+- Per-account Xray traffic through the stats API.
+- Domain and subdomain management with DNS checks, Nginx, Apache, Caddy and
+  Certbot.
+- Firewall and SSH security management that keeps the current session safe.
+- Backup and restore with SHA-256 checks, plus systemd timers for expiry,
+  health, traffic sampling and backup.
+- Server message: sshd banner and login script.
+- Diagnostics: port conflicts, WebSocket handshake, HTTP payload, real
+  loopback traffic per protocol, support report.
+- Telegram notifications.
+- 49 unit and integration tests, and a live test that sends real HTTP traffic
+  through every protocol.
+
+### Known limits
+
+- Per-user SSH traffic is not measured.
+- Apache cannot proxy gRPC.
+- Shadowsocks 2022 methods are single-user in Xray, so `aes-256-gcm` is used.

@@ -1,0 +1,9 @@
+# DEIZZEN VELTRIX has no runtime dependencies outside the Python 3 standard
+# library. Python 3.10 or newer is required (3.12 ships with Ubuntu 24.04).
+#
+# The test suite also uses only the standard library:
+#   python3 -m unittest discover -s tests -v
+#
+# Test-only, optional, for the SSH-through-WebSocket test on a machine that
+# has no sshd: asyncssh builds a temporary SSH server inside the test.
+# asyncssh>=2.14 ; extra == "test"
