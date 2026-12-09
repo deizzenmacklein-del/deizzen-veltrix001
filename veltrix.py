@@ -160,6 +160,14 @@ def main(argv: list[str] | None = None) -> int:
     maint.add_argument("state", choices=["on", "off"])
     maint.add_argument("--message", default="")
 
+    if "wsbridge" in argv:
+        index = argv.index("wsbridge")
+    else:
+        index = -1
+    if index >= 0:
+        from protocols import wsbridge
+
+        return wsbridge.main(argv[index + 1:])
     known, _unknown = parser.parse_known_args(argv)
     if known.no_color:
         os.environ["VELTRIX_NO_COLOR"] = "1"

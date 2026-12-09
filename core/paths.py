@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 
 APP_NAME = "DEIZZEN VELTRIX"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 
 
 def _path(env_name: str, default: str) -> Path:

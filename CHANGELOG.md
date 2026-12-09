@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.1
+
+### Fixed
+
+- The WebSocket bridge failed to start from its systemd unit.
+  The main entry point treated the port in `--listen 127.0.0.1:10015` as a
+  negative number and dropped it, so the run stopped with
+  `argument --listen: expected one argument`. Subcommand arguments are now
+  passed through unchanged.
+- Xray could run but open no inbound ports. The official Xray unit runs as
+  the `nobody` user, but the generated config and its directory were not
+  readable by that user, and the error log was not writable. The config now
+  stays `0644`, the directory becomes `0755`, and the error log becomes `0666`.
+- A new regression test covers the bridge startup path.
+
+
 ## 1.1.0
 
 ### Added
