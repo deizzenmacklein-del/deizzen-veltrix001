@@ -51,7 +51,7 @@ DEFAULTS: dict[str, Any] = {
             "vless_grpc": {"enabled": False, "port": 10004, "service": "vlessgrpc"},
             "vmess_ws": {"enabled": True, "port": 10002, "path": "/vmessws"},
             "trojan_ws": {"enabled": True, "port": 10003, "path": "/trojanws"},
-            "shadowsocks": {"enabled": False, "port": 10005, "method": "aes-256-gcm"},
+            "shadowsocks": {"enabled": True, "port": 10005, "method": "aes-256-gcm"},
         },
     },
     "traffic": {

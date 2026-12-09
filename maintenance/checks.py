@@ -187,6 +187,25 @@ def repair() -> tuple[bool, str]:
 
     cfg = config_module.load()
     module_dir = str(Path(__file__).resolve().parent.parent)
+    # Dropbear is an optional backup SSH daemon. Install and configure it when
+    # it is missing so the dashboard does not show NOT INSTALLED forever.
+    try:
+        from ssh import dropbear
+        if not dropbear.installed():
+            ok, message = dropbear.install()
+            steps.append(("dropbear install", ok, message))
+        if dropbear.installed():
+            ok, message = dropbear.configure(int(cfg.get("ssh.dropbear_port", 143)))
+            steps.append(("dropbear config", ok, message))
+    except Exception as exc:  # pragma: no cover - best effort
+        steps.append(("dropbear", False, str(exc)))
+    # Shadowsocks is a working protocol; enable it by default when disabled.
+    if not cfg.get("xray.protocols.shadowsocks.enabled", False):
+        cfg.set("xray.protocols.shadowsocks.enabled", True)
+        try:
+            cfg.save()
+        except ValueError:
+            pass
     if cfg.get("ssh_ws.enabled", True):
         ok, message = wsbridge.install_service(cfg, module_dir)
         steps.append(("websocket bridge", ok, message))

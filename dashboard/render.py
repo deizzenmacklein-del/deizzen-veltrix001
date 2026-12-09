@@ -76,8 +76,8 @@ def services_table(store: AccountStore) -> list[list]:
 
     rows.append(["DNS", ui.status_text(_dns_state()), ""])
     cf = "CONFIGURED" if (cfg.get("cloudflare.enabled") and cfg.get("cloudflare.token")) \
-        else "NOT CONFIGURED"
-    rows.append(["Cloudflare", ui.status_text(cf if cf == "CONFIGURED" else "NOT CONFIGURED"), ""])
+        else "OPTIONAL"
+    rows.append(["Cloudflare", ui.status_text(cf if cf == "CONFIGURED" else "OPTIONAL"), ""])
 
     ok, _detail = get_db().integrity()
     rows.append(["Database", ui.status_text("RUNNING" if ok else "ERROR"), "sqlite"])
@@ -163,7 +163,7 @@ def performance_panel() -> None:
 def docker_panel() -> None:
     info = metrics.docker_info()
     if not info.get("installed"):
-        ui.panel("C. DOCKER", [ui.status_text("NOT INSTALLED")])
+        ui.panel("C. DOCKER", [ui.status_text("OPTIONAL")])
         return
     body = [
         f"Docker version   {info.get('version') or 'unknown'}",

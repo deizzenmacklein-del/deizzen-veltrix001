@@ -148,6 +148,20 @@ PY
   XRAY_CHOICE=$install_xray
 }
 
+setup_dropbear() {
+  step "Dropbear backup SSH"
+  "$PYTHON" - <<'PY'
+import sys
+sys.path.insert(0, "/opt/deizzen-veltrix")
+from ssh import dropbear
+ok, message = dropbear.install()
+print(("  ok   " if ok else "  FAIL ") + message)
+if ok:
+    ok, message = dropbear.configure(143)
+    print(("  ok   " if ok else "  FAIL ") + message)
+PY
+}
+
 setup_services() {
   step "Services and timers"
   "$PYTHON" - <<'PY'
@@ -286,6 +300,7 @@ main() {
   copy_files
   configure
   setup_services
+  setup_dropbear
   install_xray
   setup_web
   tls_step

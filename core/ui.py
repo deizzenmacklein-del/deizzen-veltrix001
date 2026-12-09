@@ -269,6 +269,7 @@ def status_text(state: str) -> str:
         "NOT INSTALLED": "faint",
         "NOT CONFIGURED": "faint",
         "NOT CHECKED": "faint",
+        "OPTIONAL": "faint",
         "ERROR": "err",
         "FAILED": "err",
         "CONFIGURED": "ok",

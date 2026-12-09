@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.3
+
+### Changed
+
+- Dropbear is installed and configured by default (port 143), so the dashboard
+  no longer shows NOT INSTALLED for it.
+- Shadowsocks is enabled by default (port 10005, aes-256-gcm). It was tested
+  as working in the live Xray test.
+- Cloudflare and Docker are optional services; the dashboard now shows
+  OPTIONAL instead of NOT CONFIGURED / NOT INSTALLED.
+- `update.sh` repair installs and configures Dropbear and enables Shadowsocks
+  when they are missing.
+
+
 ## 1.1.2
 
 ### Fixed
