@@ -118,6 +118,19 @@ def fix_permissions() -> tuple[bool, str]:
                 changed += 1
             except OSError:
                 pass
+    # The Xray service runs as `nobody` and writes its error log here.
+    # The directory must be open and the log file must exist and be writable,
+    # or Xray stops at startup and opens no port.
+    try:
+        paths.LOG_DIR.mkdir(parents=True, exist_ok=True)
+        paths.LOG_DIR.chmod(0o755)
+        error_log = paths.LOG_DIR / "xray-error.log"
+        if not error_log.exists():
+            error_log.touch()
+        error_log.chmod(0o666)
+        changed += 2
+    except OSError:
+        pass
     return True, f"Permissions fixed on {changed} path(s)."
 
 

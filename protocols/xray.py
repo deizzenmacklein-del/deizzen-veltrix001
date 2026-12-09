@@ -364,20 +364,27 @@ def apply(config_dict: dict, keep_backup: bool = True) -> tuple[bool, str]:
             detail = (test.err or test.out).strip().splitlines()
             return False, "Xray rejected the new config: " + (detail[-1] if detail else "unknown error")
         try:
-            # The Xray unit runs as nobody on a private /usr/local/etc/xray
-            # directory, so all three paths must be traversable and readable,
-            # and the error log must be writable by that user.
+            # The Xray unit runs as nobody, so the config must be readable,
+            # its directory traversable, and the error log must exist and be
+            # writable before Xray starts. A missing log file makes Xray stop
+            # at startup, so create it here instead of only fixing an old one.
             for path, mode in ((target, 0o644), (target.parent, 0o755)):
                 try:
                     path.chmod(mode)
                 except OSError:
                     pass
+            try:
+                paths.LOG_DIR.mkdir(parents=True, exist_ok=True)
+                paths.LOG_DIR.chmod(0o755)
+            except OSError:
+                pass
             error_log = paths.LOG_DIR / "xray-error.log"
-            if error_log.exists() and os.access(str(error_log), os.W_OK):
-                try:
-                    error_log.chmod(0o666)
-                except OSError:
-                    pass
+            if not error_log.exists():
+                error_log.touch()
+            try:
+                error_log.chmod(0o666)
+            except OSError:
+                pass
         except OSError:
             pass
         os.replace(tmp_name, target)

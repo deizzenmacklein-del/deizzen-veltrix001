@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2
+
+### Fixed
+
+- Xray still stopped at startup on the user VPS. The generated config set
+  `log.error` to a file that did not exist, so Xray could not start and no
+  inbound port opened (VLESS, VMess, Trojan show ERROR). The error log file
+  is now created before every Xray start, made writable, and its directory
+  made traversable. `update.sh` repair applies the same fix.
+
+
 ## 1.1.1
 
 ### Fixed
