@@ -62,7 +62,8 @@ def services_table(store: AccountStore) -> list[list]:
                  xray_info["version"].replace("Xray ", "") or "-"])
 
     st_state = stunnel.status(int(cfg.get("ssh.stunnel_port", 777)))
-    rows.append(["Stunnel", ui.status_text(st_state["state"]), ""])
+    st_label = "OPTIONAL" if st_state["state"] == "NOT INSTALLED" else st_state["state"]
+    rows.append(["Stunnel", ui.status_text(st_label), ""])
 
     web = cfg.get("web_server", "nginx")
     if web == "nginx":
@@ -163,7 +164,7 @@ def performance_panel() -> None:
 def docker_panel() -> None:
     info = metrics.docker_info()
     if not info.get("installed"):
-        ui.panel("C. DOCKER", [ui.status_text("OPTIONAL")])
+        ui.panel("C. DOCKER", [ui.status_text("OPTIONAL"), "Docker is not on this server."])
         return
     body = [
         f"Docker version   {info.get('version') or 'unknown'}",
@@ -202,7 +203,7 @@ def network_panel() -> None:
         value = entry.get("connections")
         rows.append((f"{label} connections",
                      str(value) if entry.get("state") == "RUNNING" else
-                     entry.get("state", "NOT CONFIGURED")))
+                     "0 (" + entry.get("state", "NOT CONFIGURED").lower() + ")"))
     rows.append(("SSH-WS bridge", str(xr.get("bridge", 0))))
     body = [f"{key:<22}{value}" for key, value in rows]
     ui.panel("D. NETWORK", body)

@@ -4,11 +4,16 @@ Dropbear is light and it works well as a backup way in. It uses the same
 Linux accounts as OpenSSH.
 """
 
+import os
+from pathlib import Path
+
 from core import service
 from core.log import audit
 from core.run import run, which
 
 UNIT_CANDIDATES = ("dropbear", "dropbear.service")
+OWN_UNIT = "veltrix-dropbear"
+DROPBEAR_DIR = Path("/etc/dropbear")
 
 
 def installed() -> bool:
@@ -16,6 +21,11 @@ def installed() -> bool:
 
 
 def unit() -> str | None:
+    # Our own unit first: on Ubuntu 24.04 the `dropbear-bin` package ships no
+    # systemd unit, so /etc/default/dropbear is ignored and the daemon never
+    # starts. The `dropbear` package unit is accepted when it exists.
+    if service.unit_exists(OWN_UNIT):
+        return OWN_UNIT
     return service.find_unit(["dropbear", "dropbear.service"], [r"^dropbear$"])
 
 
@@ -23,8 +33,16 @@ def status() -> dict:
     if not installed():
         return {"state": "NOT INSTALLED", "detail": "dropbear binary not found"}
     unit_name = unit()
-    port = current_port()
-    return service.health(unit_name or "dropbear", port)
+    health = service.health(unit_name or "dropbear", current_port())
+    if health["state"] == "RUNNING":
+        return health
+    # The binary exists and listens, but systemd has no unit or it is stopped
+    # (Ubuntu 24.04 dropbear-bin has no unit). The port is the truth.
+    if service.port_listening(current_port()):
+        return {"state": "RUNNING", "detail": f"port {current_port()}: listening"}
+    if health["state"] == "NOT INSTALLED":
+        return {"state": "STOPPED", "detail": "installed, but no service is running"}
+    return health
 
 
 def current_port() -> int:
@@ -63,8 +81,36 @@ def install() -> tuple[bool, str]:
     return False, "apt-get could not install dropbear-bin or dropbear."
 
 
+def _unit_content(port: int) -> str:
+    binary = service.which("dropbear") or "dropbear"
+    return (
+        "[Unit]\n"
+        "Description=Dropbear SSH Server (DEIZZEN VELTRIX)\n"
+        "After=network.target\n\n"
+        "[Service]\n"
+        "Type=forking\n"
+        f"ExecStart={binary} -p {port} -F -R\n"
+        "Restart=on-failure\n"
+        "KillMode=process\n\n"
+        "[Install]\n"
+        "WantedBy=multi-user.target\n"
+    )
+
+
+def _ensure_unit(port: int) -> None:
+    """Write our own dropbear unit when the system has none (dropbear-bin)."""
+    if service.unit_exists(OWN_UNIT):
+        content = _unit_content(port)
+        path = Path(f"/etc/systemd/system/{OWN_UNIT}.service")
+        if not path.exists() or path.read_text(encoding="utf-8") != content:
+            service.write_unit(OWN_UNIT, content)
+        return
+    if not unit():
+        service.write_unit(OWN_UNIT, _unit_content(port))
+
+
 def configure(port: int = 143, allow_root: bool = False) -> tuple[bool, str]:
-    """Write the port setting and start the unit."""
+    """Write the port setting, write/update the unit, and start it."""
     if not installed():
         return False, "Dropbear is not installed."
     default_file = "/etc/default/dropbear"
@@ -98,17 +144,34 @@ def configure(port: int = 143, allow_root: bool = False) -> tuple[bool, str]:
     except OSError as exc:
         return False, f"Cannot write {default_file}: {exc}"
 
-    _ensure_host_key()
-    unit_name = unit() or "dropbear"
+    _ensure_host_keys()
+    try:
+        _ensure_unit(port)
+    except OSError as exc:
+        return False, f"Cannot write the dropbear unit: {exc}"
+    unit_name = unit() or OWN_UNIT
     service.control(unit_name, "enable")
+    # Stop a dropbear that was started another way (e.g. socket activation)
+    # so the port is not already taken when our process starts.
+    run(["pkill", "-x", "dropbear"], timeout=15)
     service.control(unit_name, "restart")
-    return True, f"Dropbear listens on port {port}."
+    if not service.port_listening(port):
+        return False, f"Dropbear did not open port {port}. Check: journalctl -u {unit_name}"
+    return True, f"Dropbear listens on port {port} (unit {unit_name})."
 
 
-def _ensure_host_key() -> None:
-    key = "/etc/dropbear/dropbear_ed25519_host_key"
-    if which("dropbearkey") and not run(["test", "-f", key]).ok:
-        run(["dropbearkey", "-t", "ed25519", "-f", key], timeout=30)
+def _ensure_host_keys() -> None:
+    """Dropbear needs host keys. Create them with dropbearkey when missing."""
+    if not which("dropbearkey"):
+        return
+    try:
+        DROPBEAR_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return
+    for key_type in ("rsa", "ecdsa", "ed25519"):
+        key = DROPBEAR_DIR / f"dropbear_{key_type}_host_key"
+        if not key.exists():
+            run(["dropbearkey", "-t", key_type, "-f", str(key)], timeout=60)
 
 
 def start() -> tuple[bool, str]:

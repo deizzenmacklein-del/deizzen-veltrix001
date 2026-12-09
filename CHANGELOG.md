@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.4
+
+### Fixed
+
+- Dropbear showed NOT INSTALLED even after the install step said ok. On
+  Ubuntu 24.04 the `dropbear-bin` package has no systemd unit, so
+  `/etc/default/dropbear` was ignored and the daemon never started. Veltrix
+  now writes its own `veltrix-dropbear` unit, creates the dropbear host
+  keys, and stops any old dropbear process before starting. `update.sh`
+  repair applies the same fix.
+- SSH online counts were wrong: one login was counted as two sessions and
+  two users, because the process scan counted the shell process and
+  re-added sessions that `who -u` already listed. Only the session leader
+  counts now, and a login in utmp is never added twice.
+- Stunnel showed NOT INSTALLED. It now shows OPTIONAL when it is not
+  installed.
+- The dashboard version disagreed with the `VERSION` file (`1.1.2` vs
+  `1.1.3`). The version now comes from one place.
+
+
 ## 1.1.3
 
 ### Changed

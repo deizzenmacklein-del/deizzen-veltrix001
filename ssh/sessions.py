@@ -71,10 +71,14 @@ def _who_rows() -> list[Session]:
 
 
 def _sshd_sessions() -> list[Session]:
-    """Sessions that exist but are not in utmp (rare, but real)."""
+    """Sessions that exist but are not in utmp (rare, but real).
+
+    Only the session leader counts: one login shows several processes,
+    so counting every process made 1 login look like 2 or 3 sessions.
+    """
     if not which("ps"):
         return []
-    result = run(["ps", "-eo", "pid=,user=,etimes=,tty=,args="], timeout=25)
+    result = run(["ps", "-eo", "pid=,user=,etimes=,tty=,args=", "--no-headers"], timeout=25)
     if not result.ok:
         return []
     rows = []
@@ -88,6 +92,13 @@ def _sshd_sessions() -> list[Session]:
             continue
         if user in ("root", "sshd", "messagebus"):
             continue
+        # Session leader only: on Ubuntu 24.04 the login is `sshd-session:
+        # user [priv]`; the shell (`-bash`) is a child, not a session.
+        is_leader = bool(re.search(r"sshd(-session)?:\s+\S+\s*\[", args)) or (
+            "dropbear" in args and re.search(r"dropbear\s*\(auth\)", args)
+        )
+        if not is_leader:
+            continue
         rows.append(
             Session(user=user, tty=tty, host="", login="", idle="",
                     pid=int(pid), seconds=int(etimes),
@@ -97,12 +108,22 @@ def _sshd_sessions() -> list[Session]:
 
 
 def sessions() -> list[Session]:
+    """One row per login session. utmp is the truth; ps only fills gaps.
+
+    A login already counted from `who -u` is never added again, even when
+    it has no TTY (ps shows `?`).
+    """
     rows = _who_rows()
-    seen = {(row.user, row.tty) for row in rows}
+    seen = {(row.user, row.tty) for row in rows if row.tty and row.tty != "?"}
+    seen_users = {row.user for row in rows}
     for extra in _sshd_sessions():
-        if (extra.user, extra.tty) not in seen:
-            rows.append(extra)
-            seen.add((extra.user, extra.tty))
+        if (extra.user, extra.tty) in seen:
+            continue
+        if extra.user in seen_users and (not extra.tty or extra.tty == "?"):
+            continue
+        rows.append(extra)
+        seen.add((extra.user, extra.tty))
+        seen_users.add(extra.user)
     return rows
 
 
