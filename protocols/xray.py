@@ -364,15 +364,16 @@ def apply(config_dict: dict, keep_backup: bool = True) -> tuple[bool, str]:
             detail = (test.err or test.out).strip().splitlines()
             return False, "Xray rejected the new config: " + (detail[-1] if detail else "unknown error")
         try:
-            # The Xray unit runs as nobody, so the config must be readable,
-            # its directory traversable, and the error log must exist and be
-            # writable before Xray starts. A missing log file makes Xray stop
-            # at startup, so create it here instead of only fixing an old one.
-            for path, mode in ((target, 0o644), (target.parent, 0o755)):
-                try:
-                    path.chmod(mode)
-                except OSError:
-                    pass
+            # The Xray unit runs as nobody. All paths must be ready before the
+            # restart: the log file must exist and be writable (a missing
+            # log makes Xray stop at startup), the log directory traversable,
+            # and the config directory traversable. The config file itself is
+            # fixed after the replace below, because the temp file has mode
+            # 0600 and the replace would carry that mode over.
+            try:
+                target.parent.chmod(0o755)
+            except OSError:
+                pass
             try:
                 paths.LOG_DIR.mkdir(parents=True, exist_ok=True)
                 paths.LOG_DIR.chmod(0o755)
@@ -388,6 +389,10 @@ def apply(config_dict: dict, keep_backup: bool = True) -> tuple[bool, str]:
         except OSError:
             pass
         os.replace(tmp_name, target)
+        try:
+            target.chmod(0o644)
+        except OSError:
+            pass
     except OSError as exc:
         try:
             os.unlink(tmp_name)
